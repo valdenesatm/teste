@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Relatórios - Controle da Leishmaniose</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body class="bg-gray-100 text-gray-800">
+  <div class="max-w-7xl mx-auto p-4 sm:p-6">
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-[#374731] text-center mb-6">
+      📊 Relatórios - Controle da Leishmaniose
+    </h1>
+
+    <!-- Filtros -->
+    <div class="bg-white rounded-xl shadow-md p-4 sm:p-6 mb-6 border border-gray-200">
+      <h2 class="text-lg sm:text-xl font-semibold text-[#374731] mb-4">Filtros</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <select id="filtroDoenca" class="p-3 border rounded-lg">
+          <option value="">Todas Doenças</option>
+          <option value="visceral">Visceral</option>
+          <option value="tegumentar">Tegumentar</option>
+        </select>
+        <select id="filtroEspecie" class="p-3 border rounded-lg">
+          <option value="">Todas Espécies</option>
+          <option value="cachorro">Cachorro</option>
+          <option value="gato">Gato</option>
+        </select>
+        <input type="date" id="filtroDataInicio" class="p-3 border rounded-lg">
+        <input type="date" id="filtroDataFim" class="p-3 border rounded-lg">
+      </div>
+      <div class="mt-4">
+        <button onclick="aplicarFiltros()" class="w-full sm:w-auto bg-[#374731] text-white px-6 py-3 rounded-lg shadow font-semibold">
+          Aplicar Filtros
+        </button>
+      </div>
+    </div>
+
+    <!-- Estatísticas -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 mb-6">
+      <div class="bg-white rounded-xl shadow-md p-4 sm:p-6 border border-gray-200 text-center">
+        <p class="text-gray-500">Total Animais</p>
+        <p id="totalAnimais" class="text-xl sm:text-2xl font-bold text-[#374731]">0</p>
+      </div>
+      <div class="bg-white rounded-xl shadow-md p-4 sm:p-6 border border-gray-200 text-center">
+        <p class="text-gray-500">Casos Visceral</p>
+        <p id="totalVisceral" class="text-xl sm:text-2xl font-bold text-[#374731]">0</p>
+      </div>
+      <div class="bg-white rounded-xl shadow-md p-4 sm:p-6 border border-gray-200 text-center">
+        <p class="text-gray-500">Casos Tegumentar</p>
+        <p id="totalTegumentar" class="text-xl sm:text-2xl font-bold text-[#374731]">0</p>
+      </div>
+    </div>
+
+    <!-- Botões de exportação -->
+    <div class="flex flex-wrap gap-3 mb-6 justify-center sm:justify-start">
+      <button id="btnExportPDF" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg shadow font-semibold">
+        📄 Exportar PDF
+      </button>
+      <button id="btnExportExcel" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow font-semibold">
+        📊 Exportar Excel
+      </button>
+    </div>
+
+    <!-- Gráficos -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+      <div class="bg-white rounded-xl shadow-md p-4 sm:p-6 border border-gray-200">
+        <h2 class="text-lg sm:text-xl font-semibold text-[#374731] mb-4">📈 Distribuição dos Casos</h2>
+        <canvas id="graficoPizza"></canvas>
+      </div>
+      <div class="bg-white rounded-xl shadow-md p-4 sm:p-6 border border-gray-200">
+        <h2 class="text-lg sm:text-xl font-semibold text-[#374731] mb-4">📊 Casos por Mês</h2>
+        <canvas id="graficoMeses"></canvas>
+      </div>
+    </div>
+
+    <!-- Tabela -->
+    <div class="bg-white rounded-xl shadow-md p-4 sm:p-6 border border-gray-200">
+      <h2 class="text-lg sm:text-xl font-semibold text-[#374731] mb-4">📋 Lista de Animais</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse min-w-[600px]">
+          <thead>
+            <tr class="bg-[#374731] text-white">
+              <th class="p-3 text-left">Animal</th>
+              <th class="p-3 text-left">Espécie</th>
+              <th class="p-3 text-left">Tutor</th>
+              <th class="p-3 text-left">Telefone</th>
+              <th class="p-3 text-left">Doença</th>
+              <th class="p-3 text-left">Data Diagnóstico</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaAnimais" class="divide-y"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Botão para voltar -->
+    <div class="mt-8 text-center">
+      <button onclick="window.location.href='home.html'" 
+              class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-3 rounded-lg shadow font-semibold">
+        ⬅ Voltar para Home
+      </button>
+    </div>
+  </div>
+
+  <script>
+    let animais = JSON.parse(localStorage.getItem("animais")) || [];
+    let filtrados = [...animais];
+    let graficoPizza, graficoMeses;
+
+    // Função para formatar datas para dd/mm/yyyy
+    function formatarDataBR(dataString) {
+      if (!dataString) return "-";
+      const data = new Date(dataString);
+      if (isNaN(data)) return dataString;
+      return data.toLocaleDateString("pt-BR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric"
+      });
+    }
+
+    function atualizarTabela(lista) {
+      const tabela = document.getElementById("tabelaAnimais");
+      tabela.innerHTML = "";
+
+      lista.forEach(a => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="p-3">${a.nome_animal}</td>
+          <td class="p-3">${a.especie}</td>
+          <td class="p-3">${a.nome_tutor}</td>
+          <td class="p-3">${a.telefone_tutor}</td>
+          <td class="p-3">${a.leishmaniose}</td>
+          <td class="p-3">${formatarDataBR(a.data_diagnostico)}</td>
+        `;
+        tabela.appendChild(tr);
+      });
+
+      document.getElementById("totalAnimais").textContent = lista.length;
+      document.getElementById("totalVisceral").textContent =
+        lista.filter(a => a.leishmaniose.toLowerCase() === "visceral").length;
+      document.getElementById("totalTegumentar").textContent =
+        lista.filter(a => a.leishmaniose.toLowerCase() === "tegumentar").length;
+
+      atualizarGraficoPizza(lista);
+      atualizarGraficoMeses(lista);
+    }
+
+    function aplicarFiltros() {
+      const doenca = document.getElementById("filtroDoenca").value;
+      const especie = document.getElementById("filtroEspecie").value;
+      const inicio = document.getElementById("filtroDataInicio").value;
+      const fim = document.getElementById("filtroDataFim").value;
+
+      filtrados = animais.filter(a => {
+        const data = a.data_diagnostico ? new Date(a.data_diagnostico) : null;
+        return (!doenca || a.leishmaniose.toLowerCase() === doenca) &&
+               (!especie || a.especie.toLowerCase() === especie) &&
+               (!inicio || (data && data >= new Date(inicio))) &&
+               (!fim || (data && data <= new Date(fim)));
+      });
+
+      atualizarTabela(filtrados);
+    }
+
+    function atualizarGraficoPizza(lista) {
+      const visceral = lista.filter(a => a.leishmaniose.toLowerCase() === "visceral").length;
+      const tegumentar = lista.filter(a => a.leishmaniose.toLowerCase() === "tegumentar").length;
+
+      const ctx = document.getElementById("graficoPizza").getContext("2d");
+      if (graficoPizza) graficoPizza.destroy();
+
+      graficoPizza = new Chart(ctx, {
+        type: "pie",
+        data: {
+          labels: ["Visceral", "Tegumentar"],
+          datasets: [{
+            data: [visceral, tegumentar],
+            backgroundColor: ["#4b6043", "#8bc34a"]
+          }]
+        }
+      });
+    }
+
+    function atualizarGraficoMeses(lista) {
+      const dados = {};
+      lista.forEach(a => {
+        if (!a.data_diagnostico) return;
+        const data = new Date(a.data_diagnostico);
+        if (isNaN(data)) return;
+        const mesAno = data.toLocaleString("pt-BR", { month: "short", year: "numeric" });
+        if (!dados[mesAno]) dados[mesAno] = { visceral: 0, tegumentar: 0 };
+
+        if (a.leishmaniose.toLowerCase() === "visceral") dados[mesAno].visceral++;
+        if (a.leishmaniose.toLowerCase() === "tegumentar") dados[mesAno].tegumentar++;
+      });
+
+      const labels = Object.keys(dados);
+      const visceral = labels.map(l => dados[l].visceral);
+      const tegumentar = labels.map(l => dados[l].tegumentar);
+
+      const ctx = document.getElementById("graficoMeses").getContext("2d");
+      if (graficoMeses) graficoMeses.destroy();
+
+      graficoMeses = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "Visceral", data: visceral, backgroundColor: "#4b6043" },
+            { label: "Tegumentar", data: tegumentar, backgroundColor: "#8bc34a" }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { position: "top" } },
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: "Casos" } }
+          }
+        }
+      });
+    }
+
+    document.getElementById("btnExportPDF").addEventListener("click", () => {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.text("Relatório de Animais - Controle da Leishmaniose", 14, 15);
+
+      const data = filtrados.map(a => [
+        a.nome_animal,
+        a.especie,
+        a.nome_tutor,
+        a.telefone_tutor,
+        a.leishmaniose,
+        formatarDataBR(a.data_diagnostico)
+      ]);
+
+      doc.autoTable({
+        head: [["Animal", "Espécie", "Tutor", "Telefone", "Doença", "Data Diagnóstico"]],
+        body: data,
+        startY: 25
+      });
+
+      doc.save("relatorio.pdf");
+    });
+
+    document.getElementById("btnExportExcel").addEventListener("click", () => {
+      const ws = XLSX.utils.json_to_sheet(filtrados.map(a => ({
+        "Animal": a.nome_animal,
+        "Espécie": a.especie,
+        "Tutor": a.nome_tutor,
+        "Telefone": a.telefone_tutor,
+        "Doença": a.leishmaniose,
+        "Data Diagnóstico": formatarDataBR(a.data_diagnostico)
+      })));
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Relatório");
+      XLSX.writeFile(wb, "relatorio.xlsx");
+    });
+
+    atualizarTabela(animais);
+  </script>
+</body>
+</html>
+
+
